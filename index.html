@@ -2,8 +2,8 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <!-- MOBİLDE OTOMATİK OLARAK TÜM AYI (MASAÜSTÜ GİBİ) TEK EKRANDA GÖSTERİR, İSTEYEN YAKINLAŞTIRIP KAYDIRABİLİR -->
-    <meta name="viewport" content="width=1620, user-scalable=yes">
+    <!-- MOBİLDE MASAÜSTÜ DÜZENİ + İKİ PARMAKLA SERBEST ZOOM DESTEĞİ -->
+    <meta name="viewport" content="width=1280, maximum-scale=5.0, user-scalable=yes">
     <title>Bölük Nöbet Sistemi</title>
 
     <!-- FIREBASE BULUT VERİTABANI BAĞLANTILARI -->
@@ -13,8 +13,35 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 
     <style>
-        :root { --primary: #002060; --secondary: #1F4E78; --bg: #f5f7fa; --evci-bg: #e5e7eb; --weekend-bg: #dbeafe; --empty-weekend: #fed7aa; }
-        html, body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; background-color: var(--bg); color: #333; user-select: none; width: 100%; max-width: 100%; overflow-x: hidden; }
+        :root {
+            --primary: #002060;
+            --secondary: #1F4E78;
+            --bg: #f5f7fa;
+            --evci-bg: #e5e7eb;
+            --weekend-bg: #dbeafe;
+            --empty-weekend: #fed7aa;
+            /* Dinamik Tablo Zoom Değişkenleri */
+            --sn-w: 36px;
+            --ap-w: 50px;
+            --name-w: 210px;
+            --day-w: 60px;
+            --day-wk-w: 84px;
+            --meta-w: 114px;
+            --shift-w: 64px;
+            --table-fs: 12px;
+            --cell-pad-v: 7px;
+        }
+
+        html, body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg);
+            color: #333;
+            user-select: none;
+            width: 100%;
+            touch-action: manipulation;
+        }
         .app-container { padding: 10px; width: 100%; box-sizing: border-box; padding-bottom: 150px; }
         
         .header { background-color: var(--primary); color: white; padding: 14px 16px; border-radius: 8px; text-align: center; margin-bottom: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); position: relative; }
@@ -49,18 +76,24 @@
         .btn-move { background-color: #e0f2fe; border: 1px solid #7dd3fc; color: #0369a1; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 14px; }
         
         /* BÜYÜTÜLMÜŞ KİŞİ ARAMA ALANI */
-        .search-box { display: flex; align-items: center; background: #fff; border: 3px solid var(--secondary); border-radius: 10px; overflow: hidden; padding: 4px 12px; min-width: 440px; max-width: 100%; box-sizing: border-box; box-shadow: 0 3px 8px rgba(0, 32, 96, 0.16); }
+        .search-box { display: flex; align-items: center; background: #fff; border: 3px solid var(--secondary); border-radius: 10px; overflow: hidden; padding: 4px 12px; min-width: 420px; max-width: 100%; box-sizing: border-box; box-shadow: 0 3px 8px rgba(0, 32, 96, 0.16); }
         .search-box .search-icon { font-size: 24px; padding: 0 6px; }
-        .search-box select { border: none; outline: none; font-weight: bold; color: var(--primary); padding: 13px 8px; font-size: 20px; background: transparent; cursor: pointer; width: 100%; }
+        .search-box select { border: none; outline: none; font-weight: bold; color: var(--primary); padding: 12px 8px; font-size: 19px; background: transparent; cursor: pointer; width: 100%; }
         #clearHighlightBtn { padding: 10px 14px; font-size: 18px; font-weight: bold; border-radius: 6px; }
 
         /* GÜNLÜK EXCEL ÇIKTI KUTUSU */
         .daily-export-box { display: flex; align-items: center; gap: 6px; background: #f0fdf4; border: 2px solid #15803d; padding: 4px 8px; border-radius: 8px; flex-wrap: wrap; justify-content: center; }
         .daily-export-box select { padding: 8px 10px; font-weight: bold; color: #166534; border: 1px solid #86efac; background: #fff; font-size: 15px; }
 
+        /* ZOOM KONTROL KUTUSU */
+        .zoom-box { display: flex; align-items: center; gap: 4px; background: #eef2ff; border: 2px solid #4338ca; padding: 4px 6px; border-radius: 8px; }
+        .zoom-btn { background: #4338ca; color: white; border: none; border-radius: 5px; font-weight: bold; font-size: 15px; padding: 7px 11px; cursor: pointer; }
+        .zoom-btn:hover { background: #3730a3; }
+        .zoom-label { font-weight: bold; color: #312e81; font-size: 14px; min-width: 48px; text-align: center; }
+
         /* BÜYÜTÜLMÜŞ ÖN YÜZ (MODAL) BİLGİ KARTI TASARIMI */
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(4px); z-index: 1200; display: none; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
-        .user-card { background: #fff; border: 4px solid var(--secondary); border-radius: 18px; width: 96%; max-width: 980px; max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; box-shadow: 0 25px 40px -10px rgba(0,0,0,0.45); overflow: hidden; animation: modalPop 0.2s ease-out; }
+        .user-card { background: #fff; border: 4px solid var(--secondary); border-radius: 18px; width: 96%; max-width: 960px; max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; box-shadow: 0 25px 40px -10px rgba(0,0,0,0.45); overflow: hidden; animation: modalPop 0.2s ease-out; }
         @keyframes modalPop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
         .card-header { background: var(--primary); color: white; padding: 24px 28px; display: flex; justify-content: space-between; align-items: center; gap: 14px; }
         .card-header h3 { margin: 0; font-size: 28px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -88,9 +121,9 @@
         .selected-cell { background-color: #38bdf8 !important; outline: 2px solid #0284c7 !important; color: #000 !important; font-weight: 900 !important; }
         .range-anchor-cell { outline: 3px dashed #f59e0b !important; background-color: #fef08a !important; }
 
-        /* TAM EKRAN TABLO MODU (EXCEL GİBİ TAM EKRAN KAYDIRMA) */
-        .fullscreen-active { position: fixed !important; inset: 0 !important; z-index: 1050 !important; background: #ffffff !important; padding: 8px !important; margin: 0 !important; display: flex !important; flex-direction: column !important; overflow-y: auto !important; box-sizing: border-box !important; }
-        .fullscreen-bar { display: none; align-items: center; justify-content: space-between; gap: 10px; background: var(--primary); color: white; padding: 8px 14px; border-radius: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+        /* TAM EKRAN TABLO MODU (SERBEST ZOOM + SAĞA SOLA İÇ TABLO KAYDIRMA) */
+        .fullscreen-active { position: fixed !important; inset: 0 !important; z-index: 1050 !important; background: #ffffff !important; padding: 8px !important; margin: 0 !important; display: flex !important; flex-direction: column !important; overflow: auto !important; box-sizing: border-box !important; }
+        .fullscreen-bar { display: none; align-items: center; justify-content: space-between; gap: 10px; background: var(--primary); color: white; padding: 8px 14px; border-radius: 6px; margin-bottom: 8px; flex-wrap: wrap; flex-shrink: 0; }
         .fullscreen-active .fullscreen-bar { display: flex !important; }
         .fullscreen-active .table-scroll-freeze { height: 84vh !important; height: 84dvh !important; max-height: 84dvh !important; }
 
@@ -105,34 +138,37 @@
         th { background-color: var(--secondary); color: white; position: sticky; top: 0; z-index: 10; }
 
         /* =====================================================================
-           TAM AY MASAÜSTÜ GÖRÜNÜMÜ + TAM DONDURMA SİSTEMİ
-           Varsayılan: Tüm 31 gün tek sayfada net görünür (1562px)
-           Aşağı kaydırınca üst tarih/gün satırları 93. kişiye kadar donar.
-           Sağa kaydırınca sol S.N + Apolet + Personel Adı 31. güne kadar donar.
+           İÇ TABLO SAĞA-SOLA & AŞAĞI-YUKARI KAYDIRMA + TAM ZOOM + DONDURMA
+           Sadece Üst (Tarih/Gün) ve Sol (S.N, Apolet, Personel Adı) sabit kalır!
+           İç nöbet hücreleri her yöne rahatça kayar, iki parmakla zoom yapılır!
            ===================================================================== */
         .table-scroll-freeze {
             width: 100%;
-            height: 78vh;
-            height: 78dvh;
-            max-height: 78dvh;
-            overflow: auto;
-            overscroll-behavior: contain;
+            height: 76vh;
+            height: 76dvh;
+            max-height: 76dvh;
+            overflow-x: auto;
+            overflow-y: auto;
             -webkit-overflow-scrolling: touch;
-            touch-action: pan-x pan-y;
+            touch-action: pan-x pan-y pinch-zoom;
             border: 2px solid #1F4E78;
             border-radius: 0 0 6px 6px;
             margin-bottom: 22px;
             position: relative;
             background: #fff;
             box-sizing: border-box;
-            padding: 0 14px 44px 0;
+            padding: 0 24px 48px 0;
         }
+        .table-scroll-freeze::-webkit-scrollbar { width: 12px; height: 12px; }
+        .table-scroll-freeze::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 6px; }
+        .table-scroll-freeze::-webkit-scrollbar-thumb { background: #1F4E78; border-radius: 6px; border: 2px solid #e2e8f0; }
+
         table.freeze-table {
             border-collapse: separate;
             border-spacing: 0;
             table-layout: fixed;
             width: max-content;
-            font-size: 12px;
+            font-size: var(--table-fs);
             margin: 0;
         }
         table.freeze-table th,
@@ -140,7 +176,7 @@
             border: none;
             border-right: 1px solid #cbd5e1;
             border-bottom: 1px solid #cbd5e1;
-            padding: 6px 2px;
+            padding: var(--cell-pad-v) 3px;
             text-align: center;
             white-space: nowrap;
             box-sizing: border-box;
@@ -150,24 +186,16 @@
         table.freeze-table th:first-child,
         table.freeze-table td:first-child { border-left: 1px solid #cbd5e1; }
 
-        /* Sütun Genişlikleri - TAM AY TEK EKRAN SIĞDIRMA (Toplam ~1556px = 1620px ekrana tam oturur!) */
-        table.freeze-table col.col-sn { width: 34px; }
-        table.freeze-table col.col-apolet { width: 48px; }
-        table.freeze-table col.col-name { width: 202px; }
-        table.freeze-table col.col-day { width: 41px; }
-        table.freeze-table col.col-day-wk { width: 68px; }
-        table.freeze-table col.col-meta { width: 112px; }
-        table.freeze-table col.col-shift { width: 62px; }
+        /* Sütun Genişlikleri (Varsayılan: İç Tablo Sağa-Sola Rahat Kayar!) */
+        table.freeze-table col.col-sn { width: var(--sn-w); }
+        table.freeze-table col.col-apolet { width: var(--ap-w); }
+        table.freeze-table col.col-name { width: var(--name-w); }
+        table.freeze-table col.col-day { width: var(--day-w); }
+        table.freeze-table col.col-day-wk { width: var(--day-wk-w); }
+        table.freeze-table col.col-meta { width: var(--meta-w); }
+        table.freeze-table col.col-shift { width: var(--shift-w); }
 
-        /* GENİŞ HÜCRE (SAĞA-SOLA RAHAT KAYDIRMA) MODU */
-        body.wide-cells-mode table.freeze-table { font-size: 13px; }
-        body.wide-cells-mode table.freeze-table col.col-sn { width: 42px; }
-        body.wide-cells-mode table.freeze-table col.col-apolet { width: 64px; }
-        body.wide-cells-mode table.freeze-table col.col-name { width: 236px; }
-        body.wide-cells-mode table.freeze-table col.col-day { width: 68px; }
-        body.wide-cells-mode table.freeze-table col.col-day-wk { width: 84px; }
-
-        /* Üst Satırlar Sabitleme (Aşağı Kaydırınca Tüm Liste Boyunca Donar) */
+        /* Üst Satırlar Sabitleme (Tarih & Gün Aşağı Kaydırınca Donar) */
         table.freeze-table thead tr:nth-child(1) th {
             position: sticky;
             top: 0;
@@ -189,7 +217,7 @@
             box-shadow: 0 2px 4px rgba(0,0,0,0.18);
         }
 
-        /* Sol 3 Sütun Sabitleme (Sağa Kaydırınca Ay Sonuna Kadar Donar) */
+        /* Sol 3 Sütun Sabitleme (S.N, Apolet, Personel Adı Sağa-Sola Kaydırınca Donar) */
         table.freeze-table thead tr:first-child th:nth-child(1),
         table.freeze-table tbody td:nth-child(1) {
             position: sticky;
@@ -200,21 +228,21 @@
         table.freeze-table thead tr:first-child th:nth-child(2),
         table.freeze-table tbody td:nth-child(2) {
             position: sticky;
-            left: 34px;
+            left: var(--sn-w);
             z-index: 15;
             overflow: hidden;
         }
         table.freeze-table thead tr:first-child th:nth-child(3),
         table.freeze-table tbody td:nth-child(3) {
             position: sticky;
-            left: 82px;
+            left: calc(var(--sn-w) + var(--ap-w));
             text-align: left;
-            padding-left: 7px;
-            padding-right: 5px;
+            padding-left: 8px;
+            padding-right: 6px;
             z-index: 15;
             overflow: hidden;
             text-overflow: ellipsis;
-            box-shadow: 4px 0 7px -2px rgba(0, 0, 0, 0.30);
+            box-shadow: 4px 0 8px -2px rgba(0, 0, 0, 0.32);
         }
 
         /* Sol Üst Kesişim Köşesi (En Üst Katmanda Sabit) */
@@ -276,7 +304,7 @@
             @page { size: A4 landscape; margin: 5mm; }
             html, body { background: white; margin: 0; padding: 0; width: auto; max-width: none; overflow: visible !important; }
             .app-container { padding: 0; }
-            .header, .tabs, .toolbar, #panel, .login-btn, .admin-hint, .search-box, .daily-export-box, .modal-overlay, .bulk-toolbar, .section-bar, .fullscreen-bar { display: none !important; }
+            .header, .tabs, .toolbar, #panel, .login-btn, .admin-hint, .search-box, .daily-export-box, .zoom-box, .modal-overlay, .bulk-toolbar, .section-bar, .fullscreen-bar { display: none !important; }
             .tab-content.active { display: block !important; padding: 0; box-shadow: none; }
             .table-responsive, .table-scroll-freeze { height: auto !important; max-height: none !important; overflow: visible !important; border: none !important; margin-bottom: 20px !important; padding: 0 !important; }
             h3.print-title { display: block !important; text-align: center; font-size: 12pt; font-weight: bold; margin: 5px 0 10px 0; color: black; }
@@ -305,7 +333,7 @@
 <div class="app-container">
     <div class="header">
         <h2 style="margin:0; font-size: 24px; text-transform: uppercase;">Bölük Nöbet Sistemi</h2>
-        <p style="margin:5px 0 0 0; font-size: 14px; opacity: 0.9;">Nöbet Otomasyonu V22 (Tam Ay Masaüstü Görünüm, Dondurulmuş Tablo & Resmi Günlük Excel)</p>
+        <p style="margin:5px 0 0 0; font-size: 14px; opacity: 0.9;">Nöbet Otomasyonu V23 (Serbest Zoom, Sağa-Sola Kaydırılabilir İç Tablo & Resmi Günlük Excel)</p>
         <button id="loginBtn" class="login-btn" onclick="toggleAdmin()">🔒 Yönetici Girişi</button>
     </div>
 
@@ -360,8 +388,16 @@
                 <button class="btn-excel" onclick="exportDailyExcel()">📊 Günlük Excel İndir</button>
             </div>
 
-            <!-- GÖRÜNÜM GEÇİŞ VE TAM EKRAN BUTONLARI -->
-            <button id="btnViewMode" class="btn-action" style="background:#4338ca;" onclick="toggleWideCellsMode()">📐 Görünüm: Tam Ay (1-31)</button>
+            <!-- TABLO ZOOM & TEK SAYFA KONTROLLERİ -->
+            <div class="zoom-box" title="Tabloyu yakınlaştır / uzaklaştır">
+                <button class="zoom-btn" onclick="changeTableZoom(-15)">🔍 −</button>
+                <span id="zoomPercentText" class="zoom-label">%100</span>
+                <button class="zoom-btn" onclick="changeTableZoom(15)">🔍 +</button>
+                <button class="zoom-btn" style="background:#0f766e;" onclick="setFitFullMonthZoom()" title="Tüm 1-31 günleri ekrana sığdır">📐 Tek Sayfa</button>
+                <button class="zoom-btn" style="background:#64748b;" onclick="setTableZoom(100)" title="Normal kaydırmalı görünüme dön">↺</button>
+            </div>
+
+            <!-- TAM EKRAN TABLO BUTONU -->
             <button class="btn-action" style="background:#0f766e;" onclick="toggleFullscreenTables()">⛶ Tam Ekran Tablo</button>
 
             <!-- MOBİL DOKUNMATİK SEÇİM VE SEÇİLEN HÜCRELERİ SİLME BUTONLARI -->
@@ -385,14 +421,17 @@
         <div id="tablesWrapper">
             <div class="fullscreen-bar">
                 <span id="fullscreenTitle" style="font-weight:bold; font-size:16px;">📅 Tam Ekran Nöbet Çizelgesi</span>
-                <div style="display:flex; gap:8px;">
-                    <button class="btn-action" style="background:#4338ca;" onclick="toggleWideCellsMode()">📐 Tam Ay / Geniş Hücre</button>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <button class="zoom-btn" onclick="changeTableZoom(-15)">🔍 −</button>
+                    <button class="zoom-btn" onclick="changeTableZoom(15)">🔍 +</button>
+                    <button class="zoom-btn" style="background:#0f766e;" onclick="setFitFullMonthZoom()">📐 Tek Sayfa (1-31)</button>
+                    <button class="zoom-btn" style="background:#64748b;" onclick="setTableZoom(100)">↺ %100</button>
                     <button class="btn-danger" onclick="toggleFullscreenTables()">✖ Tam Ekrandan Çık</button>
                 </div>
             </div>
 
             <div class="section-bar">
-                <span id="screenTitleMain">📋 ANA NÖBET ÇİZELGESİ (Üst Tarih ve Sol İsimler Sabit)</span>
+                <span id="screenTitleMain">📋 ANA NÖBET ÇİZELGESİ (Üst Tarih ve Sol İsim Sabit — İç Tabloyu Sağa-Sola / Aşağı-Yukarı Kaydırın)</span>
                 <a href="#haftasonuTableWrapper" style="color:#0284c7; font-size:13px; text-decoration:none;">⬇️ Haftasonu Listesine İn</a>
             </div>
             <h3 class="print-title" id="printTitleMain">ANA NÖBET ÇİZELGESİ</h3>
@@ -565,6 +604,7 @@
     let isDraggingCells = false;
     let dragStartCell = null;
     let selectedCellsSet = new Set();
+    let tableZoomLevel = 100;
 
     window.onload = () => {
         setInitialMonth();
@@ -574,6 +614,39 @@
             requestAnimationFrame(applyAllStickyOffsets);
         });
     };
+
+    // ================= TABLO ZOOM KONTROLÜ (DONDURMAYI BOZMADAN) =================
+    function setTableZoom(pct) {
+        tableZoomLevel = Math.max(55, Math.min(180, Math.round(pct)));
+        const k = tableZoomLevel / 100;
+        const root = document.documentElement;
+        root.style.setProperty('--sn-w', Math.max(26, Math.round(36 * k)) + 'px');
+        root.style.setProperty('--ap-w', Math.max(36, Math.round(50 * k)) + 'px');
+        root.style.setProperty('--name-w', Math.max(150, Math.round(210 * k)) + 'px');
+        root.style.setProperty('--day-w', Math.max(30, Math.round(60 * k)) + 'px');
+        root.style.setProperty('--day-wk-w', Math.max(48, Math.round(84 * k)) + 'px');
+        root.style.setProperty('--meta-w', Math.max(82, Math.round(114 * k)) + 'px');
+        root.style.setProperty('--shift-w', Math.max(46, Math.round(64 * k)) + 'px');
+        root.style.setProperty('--table-fs', Math.max(9.5, +(12 * k).toFixed(1)) + 'px');
+        root.style.setProperty('--cell-pad-v', Math.max(4, Math.round(7 * k)) + 'px');
+
+        const lbl = document.getElementById('zoomPercentText');
+        if(lbl) lbl.innerText = `%${tableZoomLevel}`;
+        requestAnimationFrame(applyAllStickyOffsets);
+    }
+
+    function changeTableZoom(delta) {
+        setTableZoom(tableZoomLevel + delta);
+    }
+
+    function setFitFullMonthZoom() {
+        const container = document.getElementById('cizelgeContainerMain');
+        const numDays = (currentMonthInfo && currentMonthInfo.numDays) ? currentMonthInfo.numDays : 31;
+        const availW = container ? (container.clientWidth - 28) : 1220;
+        const baseTotalW = 36 + 50 + 210 + (numDays * 60);
+        const fitPct = Math.floor((availW / baseTotalW) * 100);
+        setTableZoom(Math.max(55, Math.min(100, fitPct)));
+    }
 
     // ================= TAM PİKSEL HASSASİYETLİ DONDURMA HESABI =================
     function applyExactStickyOffsets(containerId) {
@@ -623,21 +696,6 @@
         applyExactStickyOffsets('cizelgeContainerWeekend');
         applyExactStickyOffsets('adaletContainerMain');
         applyExactStickyOffsets('adaletContainerWeekend');
-    }
-
-    function toggleWideCellsMode() {
-        const isWide = document.body.classList.toggle('wide-cells-mode');
-        const btn = document.getElementById('btnViewMode');
-        if(btn) {
-            if(isWide) {
-                btn.innerText = "🔎 Görünüm: Geniş Hücre (Kaydır)";
-                btn.style.background = "#7c3aed";
-            } else {
-                btn.innerText = "📐 Görünüm: Tam Ay (1-31)";
-                btn.style.background = "#4338ca";
-            }
-        }
-        requestAnimationFrame(applyAllStickyOffsets);
     }
 
     function toggleFullscreenTables() {
@@ -745,7 +803,7 @@
         const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
         const a = document.createElement('a');
         a.setAttribute("href", dataStr);
-        a.setAttribute("download", "nobet_sistemi_yedek_v22.json");
+        a.setAttribute("download", "nobet_sistemi_yedek_v23.json");
         document.body.appendChild(a); a.click(); a.remove();
     }
 
@@ -1051,7 +1109,6 @@
         let dutyRows = [];
         let assignedKeys = new Set();
 
-        // 1) Tanımlı saat dilimlerine göre nöbetçileri topla
         db.shifts.forEach(shift => {
             let namesForShift = [];
 
@@ -1079,7 +1136,6 @@
             });
         });
 
-        // 2) Eğer tabloya standart saatler dışında özel bir nöbet saati elle yazıldıysa onu da altına ekle
         db.names.forEach(name => {
             if(assignedKeys.has("main_" + name)) return;
             const val = (currentDraftMain[name] && currentDraftMain[name][dayNum - 1]) ? currentDraftMain[name][dayNum - 1].trim() : "";
@@ -1124,7 +1180,7 @@
             const styleRow3Right = {
                 font: { name: "Aptos Narrow", sz: 11, bold: true, color: { rgb: "000000" } },
                 alignment: { horizontal: "center", vertical: "center", wrapText: true },
-                border: { top: thinBlack, left: thinBlack, right: thinBlack, bottom: thinBlack }
+                border: fullBorder
             };
             const styleColHead = {
                 font: { name: "Aptos Narrow", sz: 11, bold: true, color: { rgb: "000000" } },
@@ -1178,9 +1234,9 @@
             const ws = XLSX.utils.aoa_to_sheet(wsData);
 
             ws['!merges'] = [
-                { s: { r: 0, c: 0 }, e: { r: 0, c: 2 } }, // A1:C1
-                { s: { r: 1, c: 0 }, e: { r: 1, c: 2 } }, // A2:C2
-                { s: { r: 2, c: 0 }, e: { r: 2, c: 1 } }  // A3:B3
+                { s: { r: 0, c: 0 }, e: { r: 0, c: 2 } },
+                { s: { r: 1, c: 0 }, e: { r: 1, c: 2 } },
+                { s: { r: 2, c: 0 }, e: { r: 2, c: 1 } }
             ];
 
             ws['!cols'] = [
@@ -1190,10 +1246,10 @@
             ];
 
             const rowHeights = [
-                { hpt: 63 },    // Row 1
-                { hpt: 22 },    // Row 2
-                { hpt: 24 },    // Row 3
-                { hpt: 22 }     // Row 4
+                { hpt: 63 },
+                { hpt: 22 },
+                { hpt: 24 },
+                { hpt: 22 }
             ];
             dutyRows.forEach(() => rowHeights.push({ hpt: 20 }));
             ws['!rows'] = rowHeights;
@@ -1201,7 +1257,6 @@
             XLSX.utils.book_append_sheet(wb, ws, "Sayfa1");
             XLSX.writeFile(wb, fileName);
         } else {
-            // Çevrimdışı yedek Excel çıktısı (.xls) - Şablonla birebir aynı tasarım
             let tbl = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>
                 table { border-collapse: collapse; font-family: 'Aptos Narrow', Calibri, Arial, sans-serif; }
                 td { border: 1px solid #000; text-align: center; vertical-align: middle; font-size: 11pt; }
@@ -1574,7 +1629,7 @@
         const mTitle = `${monthsTRUpper[month-1]} ${year}`;
         document.getElementById('printTitleMain').innerText = `${mTitle} ANA NÖBET ÇİZELGESİ`;
         document.getElementById('printTitleWeekend').innerText = `${mTitle} HAFTASONU GÜNDÜZ ÇİZELGESİ`;
-        document.getElementById('screenTitleMain').innerText = `📋 ${mTitle} ANA NÖBET ÇİZELGESİ (${db.names.length} Personel)`;
+        document.getElementById('screenTitleMain').innerText = `📋 ${mTitle} ANA NÖBET ÇİZELGESİ (${db.names.length} Personel) — Üst Tarih ve Sol İsim Sabit`;
         document.getElementById('screenTitleWeekend').innerText = `🌙 ${mTitle} HAFTASONU GÜNDÜZ (GECE YATSI) (${db.geceYatsiList.length} Personel)`;
         
         const isDirectEdit = (adminMode && !touchSelectMode);
